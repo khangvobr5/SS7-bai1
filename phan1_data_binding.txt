@@ -1,0 +1,77 @@
+PHẦN 1 - PHÂN TÍCH LOGIC DATA BINDING TRONG SPRING
+
+1.  Mô tả luồng hoạt động (Data Binding):
+
+Khi người dùng submit form HTML, dữ liệu từ các input sẽ được gửi lên
+server dưới dạng key-value (name=value).
+
+Spring sử dụng cơ chế Data Binding để: - Tự động ánh xạ (map) dữ liệu từ
+form vào object Java (POJO). - Việc mapping dựa hoàn toàn vào tên thuộc
+tính (field) trong class và thuộc tính name trong HTML.
+
+Luồng cụ thể: Form HTML → HTTP Request → Spring Controller → Object
+(RestaurantProfile)
+
+------------------------------------------------------------------------
+
+2.  Phân tích lỗi 1: Tên cửa hàng bị null
+
+HTML hiện tại:
+
+Trong khi class Java: private String name;
+
+→ Vấn đề: Spring sẽ tìm key “name” để gán vào field name. Nhưng form lại
+gửi “restaurantName” → không trùng tên.
+
+→ Kết quả: Spring không bind được dữ liệu → name = null
+
+→ Kết luận: Tên trong thuộc tính name của input phải trùng EXACT với tên
+field trong class Java.
+
+------------------------------------------------------------------------
+
+3.  Phân tích lỗi 2: Checkbox active sai logic
+
+HTML hiện tại:
+
+Trong khi Java: private boolean active;
+
+→ Vấn đề 1: Checkbox trong HTML hoạt động như sau: - Nếu CHECK → gửi
+value - Nếu KHÔNG CHECK → không gửi gì
+
+→ Vấn đề 2: Spring cần giá trị boolean: - true / false - hoặc “on”
+
+Nhưng ở đây: value = “MỞ_CỬA” (String không thể convert sang boolean)
+
+→ Kết quả: - Có thể bị lỗi convert - Hoặc active luôn false - Hoặc hành
+vi không đúng
+
+→ Kết luận: Checkbox boolean KHÔNG nên tự set value tùy ý. Chỉ cần:
+
+------------------------------------------------------------------------
+
+4.  Tổng kết nguyên nhân lỗi
+
+  Lỗi            Nguyên nhân                Hệ quả
+  -------------- -------------------------- -------------------------
+  name bị null   name HTML ≠ field Java     Không bind được
+  active sai     value không phải boolean   Sai logic / lỗi convert
+
+------------------------------------------------------------------------
+
+5.  Nguyên tắc đúng khi dùng Data Binding
+
+-   Tên name trong HTML phải trùng với tên field trong Java
+-   Kiểu dữ liệu phải tương thích (String, boolean, int…)
+-   Checkbox boolean không cần value custom
+-   Nên dùng Thymeleaf (th:field) để tránh sai sót
+
+------------------------------------------------------------------------
+
+KẾT LUẬN:
+
+Hai lỗi chính đều xuất phát từ việc không tuân thủ nguyên tắc Data
+Binding: 1. Sai tên field 2. Sai kiểu dữ liệu
+
+Chỉ cần sửa đúng naming + kiểu dữ liệu thì Spring sẽ tự động bind chính
+xác 100%.
